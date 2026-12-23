@@ -3,10 +3,19 @@ name: Build Chimahon test APK
 on:
   workflow_dispatch:
     inputs:
-      ref:
-        description: "Branch, tag, or commit SHA of Kayden1412/chimahon"
+      branch:
+        description: "Branch of Kayden1412/chimahon to build"
+        type: choice
         required: true
         default: "main"
+        options:
+          - main
+          - fix/novel-last-read-sort
+          - fix/novel-library-last-read-sort
+      ref:
+        description: "Optional tag or commit SHA override (leave empty to use the selected branch)"
+        required: false
+        default: ""
       task:
         description: "Gradle assemble task"
         type: choice
@@ -20,7 +29,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: build-chimahon-${{ inputs.ref }}-${{ inputs.task }}
+  group: build-chimahon-${{ inputs.ref || inputs.branch }}-${{ inputs.task }}
   cancel-in-progress: true
 
 jobs:
@@ -35,7 +44,7 @@ jobs:
 
       - name: Clone Chimahon
         env:
-          CHIMAHON_REF: ${{ inputs.ref }}
+          CHIMAHON_REF: ${{ inputs.ref || inputs.branch }}
         run: |
           set -euo pipefail
           mkdir chimahon

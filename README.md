@@ -6,7 +6,8 @@ Nothing is cloned or built locally by this repository.
 
 At workflow time it:
 
-1. Clones `Kayden1412/chimahon` (default ref: `main`) with submodules,
+1. Clones `Kayden1412/chimahon` (selected branch, default `main`, or an
+   optional tag/SHA override) with submodules,
    including the native dictionary renderer dependencies.
 2. Applies every patch in `patches/`.
 3. Builds the APK.
@@ -34,14 +35,18 @@ original Chimahon without replacing or updating it.
 ## Run the workflow
 
 1. On GitHub open **Actions** -> **Build Chimahon test APK** -> **Run workflow**.
-2. Pick the source ref and task:
+2. Pick the source branch and task:
+   - `branch` selects the branch of `Kayden1412/chimahon` (default `main`).
+   - `ref` is optional; set a tag or commit SHA to override the branch.
    - `assembleDebug` (default) builds the fast, debuggable APK.
    - `assemblePreview` builds the release-like preview APK.
 3. When the run finishes, download the `chimahon-test-<task>-<run>-arm64-v8a`
    artifact and install the APK from it. Use the `...-universal` artifact only
    if the arm64 build does not install.
 
-To test a different source revision, set **ref** to a branch, tag, or commit SHA.
+To test a different branch, pick it from the **branch** dropdown (or add it to
+the options in `.github/workflows/build.yml`). To test a tag or commit, set
+**ref**.
 
 ## Notes
 
