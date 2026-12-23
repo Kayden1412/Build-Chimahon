@@ -74,27 +74,39 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      # The renderer's third-party sources are gitignored and must be fetched
-      # before the native build.
+      # Current Chimahon revisions ship the renderer's third-party sources as
+      # git submodules (cloned above). Older revisions fetch them with a script
+      # into a gitignored directory, so keep that path for them.
       - name: Cache native dictionary dependencies
+        if: hashFiles('chimahon/scripts/fetch-native-dictionary-deps.sh') != ''
         uses: actions/cache@v4
         with:
           path: chimahon/tools/native-dictionary/.deps
           key: native-dictionary-deps-${{ hashFiles('chimahon/scripts/fetch-native-dictionary-deps.sh') }}
 
       - name: Fetch native dictionary dependencies
+        if: hashFiles('chimahon/scripts/fetch-native-dictionary-deps.sh') != ''
         working-directory: chimahon
         run: bash scripts/fetch-native-dictionary-deps.sh
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      # Debug builds only keep the arm64-v8a split by default. Ask for the
+      # universal APK too, since the workflow uploads both.
       - name: Build APK
         working-directory: chimahon
-        run: ./gradlew "${{ inputs.task }}" --stacktrace
+        env:
+          TASK: ${{ inputs.task }}
+        run: |
+          set -euo pipefail
+          if [ "$TASK" = "assembleDebug" ]; then
+            ./gradlew "$TASK" -Pchimahon.debugAbi=arm64-v8a,universal --stacktrace
+          else
+            ./gradlew "$TASK" --stacktrace
+          fi
 
-      # ABI splits plus the universal APK produce five files per variant. Show
-      # their sizes so it is obvious which one is worth downloading.
+      # Show the APK sizes so it is obvious which one is worth downloading.
       - name: Show APK sizes
         working-directory: chimahon
         run: |

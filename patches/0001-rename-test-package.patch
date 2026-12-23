@@ -1,8 +1,8 @@
 diff --git a/app/build.gradle.kts b/app/build.gradle.kts
 --- a/app/build.gradle.kts
 +++ b/app/build.gradle.kts
-@@ -52,7 +52,7 @@
-     namespace = "eu.kanade.tachiyomi"
+@@ -74,7 +74,7 @@
+     ndkVersion = "29.0.14206865"
  
      defaultConfig {
 -        applicationId = "app.chimahon"
@@ -13,7 +13,7 @@ diff --git a/app/build.gradle.kts b/app/build.gradle.kts
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
-@@ -308,7 +308,7 @@
+@@ -316,7 +316,7 @@
                  <category android:name="android.intent.category.BROWSABLE" />
  
                  <data
@@ -31,9 +31,9 @@ diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/sync/service/GoogleDrive
      companion object {
 -        const val REDIRECT_URI = "app.chimahon.google.oauth:/oauth2redirect"
 +        const val REDIRECT_URI = "app.chimahon.test.google.oauth:/oauth2redirect"
-     }
-     private val syncPreferences = Injekt.get<SyncPreferences>()
  
+         private const val TOKEN_SERVER_URL = "https://oauth2.googleapis.com/token"
+         private const val FALLBACK_TOKEN_SERVER_URL = "https://www.googleapis.com/oauth2/v4/token"
 diff --git a/i18n/src/commonMain/moko-resources/base/strings.xml b/i18n/src/commonMain/moko-resources/base/strings.xml
 --- a/i18n/src/commonMain/moko-resources/base/strings.xml
 +++ b/i18n/src/commonMain/moko-resources/base/strings.xml

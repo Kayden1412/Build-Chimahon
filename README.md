@@ -6,11 +6,11 @@ Nothing is cloned or built locally by this repository.
 
 At workflow time it:
 
-1. Clones `Kayden1412/chimahon` (default ref: `main`) with submodules.
+1. Clones `Kayden1412/chimahon` (default ref: `main`) with submodules,
+   including the native dictionary renderer dependencies.
 2. Applies every patch in `patches/`.
-3. Fetches the native dictionary renderer dependencies.
-4. Builds the APK.
-5. Uploads the installable APKs as workflow artifacts.
+3. Builds the APK.
+4. Uploads the installable APKs as workflow artifacts.
 
 The build produces the usual ABI splits plus a universal APK. Only the
 `arm64-v8a` and `universal` APKs are uploaded, each as its own artifact, so a
@@ -48,8 +48,8 @@ To test a different source revision, set **ref** to a branch, tag, or commit SHA
 - No repository secrets are required for `assembleDebug` or `assemblePreview`.
 - Plugin-classpath dependencies prefer Maven Central before the Gradle Plugin
   Portal, avoiding transient `plugins.gradle.org` resolution failures.
-- The first run downloads the native dependencies and can take a while. Later
-  runs restore them from the Actions cache.
+- The first run downloads the submodules (or, on older source revisions, the
+  native dependencies) and can take a while.
 - If the source files change so a patch no longer applies, the workflow fails
   at the **Apply build patches** step instead of silently building the
   original package name.
