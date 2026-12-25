@@ -6,9 +6,11 @@ Nothing is cloned or built locally by this repository.
 
 At workflow time it:
 
-1. Clones `Kayden1412/chimahon` (selected branch, default `main`, or an
-   optional tag/SHA override) with submodules,
-   including the native dictionary renderer dependencies.
+1. Clones `Kayden1412/chimahon` (any branch, default `main`, or an optional
+   tag/SHA override). If you pass multiple comma- or space-separated branches,
+   the first is the base and changes from each extra branch are applied as
+   patches on top. Then initializes submodules, including the native dictionary
+   renderer dependencies.
 2. Applies every patch in `patches/`.
 3. Builds the APK.
 4. Uploads the installable APKs as workflow artifacts.
@@ -29,24 +31,28 @@ The launcher label is changed from **Chimahon** to **Chimahon Test**.
 The Google Drive OAuth redirect scheme is renamed too, so it cannot collide
 with the original app.
 
-Both variants are signed with the CI debug key, so they install alongside the
-original Chimahon without replacing or updating it.
+Both variants are signed with a cached CI debug keystore (`~/.android/debug.keystore`),
+so they install alongside the original Chimahon and can be updated in place
+without uninstalling as long as the cache entry is still present.
 
 ## Run the workflow
 
 1. On GitHub open **Actions** -> **Build Chimahon test APK** -> **Run workflow**.
-2. Pick the source branch and task:
-   - `branch` selects the branch of `Kayden1412/chimahon` (default `main`).
-   - `ref` is optional; set a tag or commit SHA to override the branch.
+2. Enter the source branch(es) and task:
+   - `branch` accepts any branch of `Kayden1412/chimahon` (default `main`).
+     To combine multiple fixes in one build, enter comma- or space-separated
+     branches (e.g. `main, fix/novel-last-read-sort, fix/anime-library-pager-crashes`).
+     The first branch is checked out as the base and each additional branch's
+     diff from its merge-base is applied as a patch.
+   - `ref` is optional; set a tag or commit SHA to override the base branch.
    - `assembleDebug` (default) builds the fast, debuggable APK.
    - `assemblePreview` builds the release-like preview APK.
 3. When the run finishes, download the `chimahon-test-<task>-<run>-arm64-v8a`
    artifact and install the APK from it. Use the `...-universal` artifact only
    if the arm64 build does not install.
 
-To test a different branch, pick it from the **branch** dropdown (or add it to
-the options in `.github/workflows/build.yml`). To test a tag or commit, set
-**ref**.
+To test any branch, type its name into the **branch** field. To test a tag or
+commit, set **ref**.
 
 ## Notes
 

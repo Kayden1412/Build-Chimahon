@@ -4,16 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       branch:
-        description: "Branch of Kayden1412/chimahon to build"
-        type: choice
+        description: "Branch(es) of Kayden1412/chimahon (comma/space-separated; first is base, extra branches are applied as patches)"
+        type: string
         required: true
         default: "main"
-        options:
-          - main
-          - fix/novel-last-read-sort
-          - fix/novel-library-last-read-sort
       ref:
-        description: "Optional tag or commit SHA override (leave empty to use the selected branch)"
+        description: "Optional tag or commit SHA override for the base branch (leave empty to use the first branch)"
         required: false
         default: ""
       task:
@@ -29,7 +25,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: build-chimahon-${{ inputs.ref || inputs.branch }}-${{ inputs.task }}
+  group: build-chimahon-${{ inputs.task }}
   cancel-in-progress: true
 
 jobs:
@@ -44,9 +40,19 @@ jobs:
 
       - name: Clone Chimahon
         env:
-          CHIMAHON_REF: ${{ inputs.ref || inputs.branch }}
+          BRANCHES_INPUT: ${{ inputs.branch }}
+          REF_OVERRIDE: ${{ inputs.ref }}
         run: |
           set -euo pipefail
+          # Split comma- or whitespace-separated branches into an array.
+          IFS=', ' read -r -a BRANCHES <<< "$BRANCHES_INPUT"
+          if [ "${#BRANCHES[@]}" -eq 0 ] || [ -z "${BRANCHES[0]}" ]; then
+            echo "Error: at least one branch must be provided." >&2
+            exit 1
+          fi
+          BASE_BRANCH="${BRANCHES[0]}"
+          CHIMAHON_REF="${REF_OVERRIDE:-$BASE_BRANCH}"
+
           mkdir chimahon
           cd chimahon
           git init -q
@@ -54,8 +60,41 @@ jobs:
           # hoshidicts has nested submodules with git@github.com: URLs.
           # CI has no SSH key, so rewrite them to HTTPS.
           git config --global url."https://github.com/".insteadOf "git@github.com:"
-          git fetch --depth 1 origin "$CHIMAHON_REF"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [ "${#BRANCHES[@]}" -gt 1 ]; then
+            # Full enough history so merge-base succeeds for extra branch patches.
+            git fetch origin "$CHIMAHON_REF"
+          else
+            git fetch --depth 1 origin "$CHIMAHON_REF"
+          fi
           git checkout -q --detach FETCH_HEAD
+          BASE_HEAD="$(git rev-parse HEAD)"
+
+          # Apply changes from any additional branches on top of the base branch.
+          for EXTRA_BRANCH in "${BRANCHES[@]:1}"; do
+            [ -z "$EXTRA_BRANCH" ] && continue
+            echo "=== Applying patch from branch: $EXTRA_BRANCH ==="
+            git fetch origin "$EXTRA_BRANCH"
+            EXTRA_HEAD="$(git rev-parse FETCH_HEAD)"
+            MERGE_BASE="$(git merge-base "$BASE_HEAD" "$EXTRA_HEAD" || true)"
+            if [ -z "$MERGE_BASE" ]; then
+              echo "Error: no common merge-base between $CHIMAHON_REF and $EXTRA_BRANCH" >&2
+              exit 1
+            fi
+            PATCH_FILE="$(mktemp)"
+            git diff "$MERGE_BASE..$EXTRA_HEAD" > "$PATCH_FILE"
+            if [ -s "$PATCH_FILE" ]; then
+              git apply --verbose --3way "$PATCH_FILE"
+              git add -A
+              git commit -q -m "ci: apply patch from $EXTRA_BRANCH"
+            else
+              echo "No diff found for $EXTRA_BRANCH (already included in base)."
+            fi
+            rm -f "$PATCH_FILE"
+          done
+
           git submodule update --init --recursive
           git log -1 --format='Source commit: %H%nSubject: %s'
 
@@ -100,6 +139,14 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      # Reuse the same debug keystore across runs so newer test APKs can be
+      # installed as updates without uninstalling the previous build.
+      - name: Cache debug signing keystore
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: chimahon-test-debug-keystore-v1
 
       # Debug builds only keep the arm64-v8a split by default. Ask for the
       # universal APK too, since the workflow uploads both.
