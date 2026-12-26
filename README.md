@@ -12,8 +12,8 @@ At workflow time it:
    patches on top. Then initializes submodules, including the native dictionary
    renderer dependencies.
 2. Applies every patch in `patches/`.
-3. Builds the APK.
-4. Uploads the installable APKs as workflow artifacts.
+3. Runs the selected task: builds the APK, or runs release unit tests.
+4. Uploads the installable APKs (or the unit test report) as workflow artifacts.
 
 The build produces the usual ABI splits plus a universal APK. Only the
 `arm64-v8a` and `universal` APKs are uploaded, each as its own artifact, so a
@@ -47,16 +47,20 @@ without uninstalling as long as the cache entry is still present.
    - `ref` is optional; set a tag or commit SHA to override the base branch.
    - `assembleDebug` (default) builds the fast, debuggable APK.
    - `assemblePreview` builds the release-like preview APK.
+   - `testReleaseUnitTest` runs `./gradlew testReleaseUnitTest` and uploads
+     the report as `chimahon-test-report-<run>`. No APK is built.
 3. When the run finishes, download the `chimahon-test-<task>-<run>-arm64-v8a`
    artifact and install the APK from it. Use the `...-universal` artifact only
-   if the arm64 build does not install.
+   if the arm64 build does not install. For `testReleaseUnitTest`, download
+   `chimahon-test-report-<run>` instead.
 
 To test any branch, type its name into the **branch** field. To test a tag or
 commit, set **ref**.
 
 ## Notes
 
-- No repository secrets are required for `assembleDebug` or `assemblePreview`.
+- No repository secrets are required for `assembleDebug`, `assemblePreview`,
+  or `testReleaseUnitTest`.
 - Plugin-classpath dependencies prefer Maven Central before the Gradle Plugin
   Portal, avoiding transient `plugins.gradle.org` resolution failures.
 - The first run downloads the submodules (or, on older source revisions, the
