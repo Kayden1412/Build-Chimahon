@@ -13,13 +13,14 @@ on:
         required: false
         default: ""
       task:
-        description: "Gradle assemble task"
+        description: "Task to run (assemble tasks build APKs; testReleaseUnitTest runs unit tests)"
         type: choice
         required: true
         default: "assembleDebug"
         options:
           - assembleDebug
           - assemblePreview
+          - testReleaseUnitTest
 
 permissions:
   contents: read
@@ -30,7 +31,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build ${{ inputs.task }}
+    name: Run ${{ inputs.task }}
     runs-on: ubuntu-24.04
     timeout-minutes: 180
 
@@ -151,6 +152,7 @@ jobs:
       # Debug builds only keep the arm64-v8a split by default. Ask for the
       # universal APK too, since the workflow uploads both.
       - name: Build APK
+        if: inputs.task != 'testReleaseUnitTest'
         working-directory: chimahon
         env:
           TASK: ${{ inputs.task }}
@@ -162,8 +164,25 @@ jobs:
             ./gradlew "$TASK" --stacktrace
           fi
 
+      - name: Run unit tests
+        if: inputs.task == 'testReleaseUnitTest'
+        working-directory: chimahon
+        run: ./gradlew testReleaseUnitTest --stacktrace
+
+      - name: Upload test report
+        if: always() && inputs.task == 'testReleaseUnitTest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: chimahon-test-report-${{ github.run_number }}
+          path: |
+            chimahon/app/build/reports/tests/testReleaseUnitTest
+            chimahon/app/build/test-results/testReleaseUnitTest
+          if-no-files-found: warn
+          retention-days: 30
+
       # Show the APK sizes so it is obvious which one is worth downloading.
       - name: Show APK sizes
+        if: inputs.task != 'testReleaseUnitTest'
         working-directory: chimahon
         run: |
           set -euo pipefail
@@ -174,6 +193,7 @@ jobs:
       # Only the two APKs that can be installed on a real phone are uploaded;
       # the x86/x86_64/armeabi-v7a splits are emulator-only leftovers.
       - name: Upload arm64-v8a APK
+        if: inputs.task != 'testReleaseUnitTest'
         uses: actions/upload-artifact@v4
         with:
           name: chimahon-test-${{ inputs.task }}-${{ github.run_number }}-arm64-v8a
@@ -182,6 +202,7 @@ jobs:
           retention-days: 30
 
       - name: Upload universal APK
+        if: inputs.task != 'testReleaseUnitTest'
         uses: actions/upload-artifact@v4
         with:
           name: chimahon-test-${{ inputs.task }}-${{ github.run_number }}-universal
